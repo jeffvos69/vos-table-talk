@@ -41,6 +41,10 @@
         <div class="q-area"><p class="question" id="question"></p></div>
         <div class="card-cat" id="card-cat"></div>
         <div class="card-bottom" id="wordmark">VOS TABLE TALK</div>
+        <button class="btn-remove" id="btn-remove" aria-label="Remove this card from the deck" title="Remove this card from the deck">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+          <span>Remove card</span>
+        </button>
       </article>
     </div>
     <div class="hint" id="hint">Answered? Tap for the next player</div>
@@ -86,7 +90,15 @@
       <button type="submit" class="sheet-close inline">Save</button>
     </div>
   </form>
-  <p class="sheet-foot">Vos Table Talk · 250 questions · works offline</p>
+  <div class="removed-block">
+    <div class="removed-head">
+      <h3>Removed cards</h3>
+      <button type="button" class="ghost compact" id="btn-restore-all">Restore all</button>
+    </div>
+    <p class="sheet-note" id="removed-note">Cards you remove stay off this phone until you put them back.</p>
+    <ul class="removed-list" id="removed-list"></ul>
+  </div>
+  <p class="sheet-foot" id="sheet-foot">Vos Table Talk · works offline</p>
 </section>
 
 <div class="toast" id="toast" role="status"></div>

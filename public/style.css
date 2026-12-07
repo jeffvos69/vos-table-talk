@@ -86,8 +86,37 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 }
 .question.long { font-size: clamp(24px, 7vw, 34px); }
 .question.xlong { font-size: clamp(22px, 6.2vw, 30px); }
-.card-cat { font-size: 11px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: rgba(107,29,46,.55); margin-bottom: 14px; min-height: 13px; }
+.card-cat { font-size: 11px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: rgba(107,29,46,.55); margin-bottom: 10px; min-height: 13px; }
 .card-bottom { font-weight: 800; letter-spacing: .3em; font-size: 12px; padding-left: .3em; color: var(--maroon); }
+.btn-remove {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 10px;
+  font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+  color: rgba(107,29,46,.62); padding: 7px 12px; border-radius: 999px;
+  border: 1.5px solid rgba(107,29,46,.28);
+}
+.btn-remove:active { background: rgba(107,29,46,.1); color: var(--maroon); }
+.card.empty .btn-remove, .card.empty .player, .card.empty #btn-pass { display: none; }
+
+.removed-block { margin-top: 22px; padding-top: 8px; border-top: 1px solid rgba(107,29,46,.15); }
+.removed-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 6px; }
+.removed-head h3 { font-family: var(--serif); font-weight: 700; font-size: 22px; margin: 0; }
+.ghost.compact { padding: 8px 12px; border-radius: 999px; font-size: 13px; }
+.removed-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.removed-list li {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 12px 0; border-top: 1px solid rgba(107,29,46,.12);
+}
+.removed-list .rq { flex: 1; min-width: 0; font-family: var(--serif); font-weight: 600; font-size: 16px; line-height: 1.3; }
+.removed-list .rcat {
+  display: block; font-family: var(--sans); font-size: 10px; font-weight: 800;
+  letter-spacing: .16em; text-transform: uppercase; opacity: .55; margin-bottom: 4px;
+}
+.removed-list .restore {
+  flex-shrink: 0; margin-top: 4px; padding: 8px 12px; border-radius: 999px;
+  border: 2px solid var(--maroon); font-weight: 800; font-size: 13px; color: var(--maroon);
+}
+.removed-list .restore:active { background: var(--maroon); color: var(--cream); }
+.removed-empty { opacity: .55; font-size: 14px; margin: 8px 0 0; }
 
 .hint { font-size: 12px; opacity: .6; letter-spacing: .04em; padding: 12px 0 2px; text-align: center; transition: opacity .6s; }
 .hint.gone { opacity: 0; }

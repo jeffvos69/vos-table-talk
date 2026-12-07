@@ -14,7 +14,7 @@
   let byId = new Map();
   let st = {
     seen: [], history: [], pos: -1, filter: "all", players: DEFAULT_PLAYERS.slice(),
-    bag: [], last: -1, favs: [], showPlayer: true, hintDone: false,
+    bag: [], last: -1, favs: [], removed: [], showPlayer: true, hintDone: false,
   };
   let busy = false;
 
@@ -31,13 +31,16 @@
     try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* storage full or blocked */ }
   }
   function clean() {
-    st.seen = [...new Set(st.seen.filter((id) => byId.has(id)))];
-    st.favs = [...new Set(st.favs.filter((id) => byId.has(id)))];
-    st.history = st.history.filter((h) => byId.has(h.id) && h.player >= 0 && h.player < 4);
+    if (!Array.isArray(st.removed)) st.removed = [];
+    st.removed = [...new Set(st.removed.filter((id) => byId.has(id)))];
+    const alive = (id) => byId.has(id) && !st.removed.includes(id);
+    st.seen = [...new Set(st.seen.filter(alive))];
+    st.favs = [...new Set(st.favs.filter(alive))];
+    st.history = st.history.filter((h) => alive(h.id) && h.player >= 0 && h.player < 4);
     if (st.pos >= st.history.length) st.pos = st.history.length - 1;
     if (st.history.length === 0) st.pos = -1;
     st.bag = (st.bag || []).filter((p, i, a) => p >= 0 && p < 4 && a.indexOf(p) === i);
-    if (st.filter !== "all" && st.filter !== "favs" && !questions.some((q) => q.category === st.filter)) st.filter = "all";
+    if (st.filter !== "all" && st.filter !== "favs" && !activeAll().some((q) => q.category === st.filter)) st.filter = "all";
   }
 
   // ---------- helpers ----------
@@ -50,10 +53,14 @@
   function pretty(t) {
     return t.replace(/"([^"]*)"/g, "\u201C$1\u201D").replace(/'/g, "\u2019");
   }
+  function activeAll() {
+    return questions.filter((q) => !st.removed.includes(q.id));
+  }
   function pool(filter = st.filter) {
-    if (filter === "all") return questions;
-    if (filter === "favs") return questions.filter((q) => st.favs.includes(q.id));
-    return questions.filter((q) => q.category === filter);
+    const base = activeAll();
+    if (filter === "all") return base;
+    if (filter === "favs") return base.filter((q) => st.favs.includes(q.id));
+    return base.filter((q) => q.category === filter);
   }
   function toast(msg) {
     el.toast.textContent = msg;
@@ -103,6 +110,56 @@
     return true;
   }
 
+  // Remove: drop this question from the deck on this device, then draw a
+  // replacement for the same player (the removed id stays out until restored).
+  function removeCurrent() {
+    const entry = st.history[st.pos];
+    if (!entry) return false;
+    const curId = entry.id;
+    const player = entry.player;
+    if (!st.removed.includes(curId)) st.removed.push(curId);
+    st.seen = st.seen.filter((id) => id !== curId);
+    st.favs = st.favs.filter((id) => id !== curId);
+    // Drop this question from history (including earlier copies) and keep the slot.
+    const kept = [];
+    let newPos = 0;
+    for (let i = 0; i < st.history.length; i++) {
+      if (st.history[i].id === curId) {
+        if (i < st.pos) { /* skipped a prior copy */ }
+        continue;
+      }
+      if (i === st.pos) continue;
+      kept.push(st.history[i]);
+      if (i < st.pos) newPos = kept.length;
+    }
+    // If the current filter is now empty, fall back to the full deck.
+    if (pool().length === 0 && st.filter !== "all" && activeAll().length > 0) {
+      st.filter = "all";
+    }
+    const p = pool();
+    if (p.length === 0) {
+      st.history = kept;
+      st.pos = kept.length - 1;
+      return "empty";
+    }
+    let unseen = p.filter((q) => !st.seen.includes(q.id));
+    let wrapped = false;
+    if (unseen.length === 0) {
+      const ids = new Set(p.map((q) => q.id));
+      st.seen = st.seen.filter((id) => !ids.has(id));
+      unseen = p;
+      wrapped = true;
+    }
+    const q = unseen[rand(unseen.length)];
+    st.seen.push(q.id);
+    kept.splice(newPos, 0, { id: q.id, player });
+    st.history = kept;
+    st.pos = newPos;
+    st.last = player;
+    if (wrapped) toast("That was every card. Deck reshuffled!");
+    return true;
+  }
+
   // ---------- deck ----------
   function drawNew() {
     const p = pool();
@@ -128,8 +185,21 @@
 
   function render() {
     const h = st.history[st.pos];
-    const q = h && byId.get(h.id);
-    if (!q) return;
+    const q = h && !st.removed.includes(h.id) && byId.get(h.id);
+    el.card.classList.toggle("empty", !q);
+    if (!q) {
+      el.q.className = "question";
+      el.q.textContent = activeAll().length === 0
+        ? "No cards left in the deck. Restore some from Settings."
+        : "No cards in this category. Pick another, or restore cards from Settings.";
+      el.cat.textContent = "";
+      el.player.textContent = "";
+      el.star.classList.remove("on");
+      el.star.setAttribute("aria-pressed", "false");
+      el.back.disabled = st.pos <= 0;
+      renderCounter();
+      return;
+    }
     const text = pretty(q.text);
     el.q.textContent = text;
     el.q.className = "question" + (text.length > 125 ? " xlong" : text.length > 88 ? " long" : "");
@@ -259,8 +329,26 @@
       return ok;
     });
   });
+  $("btn-remove").addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (busy) return;
+    const h = st.history[st.pos];
+    if (!h) return;
+    if (!confirm("Remove this card from the deck on this phone? You can bring it back later under Removed cards in Settings.")) return;
+    go("flip", -1, () => {
+      const ok = removeCurrent();
+      save();
+      if (ok === "empty") {
+        render();
+        toast("Card removed. The deck is empty.");
+        return false;
+      }
+      if (ok) toast("Card removed");
+      return ok;
+    });
+  });
   $("btn-shuffle").addEventListener("click", () => {
-    if (!confirm("Reshuffle the deck? Every card goes back in and your count starts over. Favorites are kept.")) return;
+    if (!confirm("Reshuffle the deck? Every card goes back in and your count starts over. Favorites and removed cards are kept.")) return;
     st.seen = []; st.history = []; st.pos = -1; st.bag = [];
     go("flip", -1, () => { const ok = drawNew(); save(); if (ok) toast("Deck reshuffled"); return ok; });
   });
@@ -275,9 +363,10 @@
   $("btn-filter").addEventListener("click", () => { buildChips(); openSheet($("sheet-filter")); });
   function buildChips() {
     el.chips.innerHTML = "";
+    const base = activeAll();
     const cats = [...new Set(questions.map((q) => q.category))];
-    const items = [{ k: "all", label: "All", n: questions.length }, { k: "favs", label: "\u2605 Favorites", n: st.favs.length },
-      ...cats.map((c) => ({ k: c, label: c, n: questions.filter((q) => q.category === c).length }))];
+    const items = [{ k: "all", label: "All", n: base.length }, { k: "favs", label: "\u2605 Favorites", n: st.favs.length },
+      ...cats.map((c) => ({ k: c, label: c, n: base.filter((q) => q.category === c).length }))];
     for (const it of items) {
       const b = document.createElement("button");
       b.className = "chip" + (st.filter === it.k ? " active" : "");
@@ -300,7 +389,59 @@
   $("btn-settings").addEventListener("click", () => {
     st.players.forEach((n, i) => (form.elements["p" + i].value = n));
     form.elements.showPlayer.checked = st.showPlayer;
+    renderRemoved();
     openSheet($("sheet-settings"));
+  });
+  function renderRemoved() {
+    const list = $("removed-list");
+    const note = $("removed-note");
+    const allBtn = $("btn-restore-all");
+    const foot = $("sheet-foot");
+    list.innerHTML = "";
+    const ids = st.removed.filter((id) => byId.has(id));
+    if (foot) foot.textContent = "Vos Table Talk \u00b7 " + activeAll().length + " questions \u00b7 works offline";
+    allBtn.hidden = ids.length === 0;
+    if (ids.length === 0) {
+      note.textContent = "No removed cards. Use Remove card on a question to take it out of the deck on this phone.";
+      return;
+    }
+    note.textContent = ids.length + " card" + (ids.length === 1 ? "" : "s") + " hidden on this phone. Restore one, or restore all.";
+    for (const id of ids) {
+      const q = byId.get(id);
+      const li = document.createElement("li");
+      const info = document.createElement("div");
+      info.className = "rq";
+      const cat = document.createElement("span");
+      cat.className = "rcat";
+      cat.textContent = q.category;
+      info.append(cat, pretty(q.text));
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "restore";
+      btn.textContent = "Restore";
+      btn.addEventListener("click", () => restoreIds([id]));
+      li.append(info, btn);
+      list.append(li);
+    }
+  }
+  function restoreIds(ids) {
+    const set = new Set(ids);
+    const n = st.removed.filter((id) => set.has(id)).length;
+    st.removed = st.removed.filter((id) => !set.has(id));
+    save();
+    renderRemoved();
+    const empty = !st.history[st.pos] || st.removed.includes(st.history[st.pos].id) || !byId.has(st.history[st.pos].id);
+    if (empty && activeAll().length > 0) {
+      drawNew();
+      save();
+    }
+    render();
+    toast(n === 1 ? "Card restored to the deck" : n + " cards restored to the deck");
+  }
+  $("btn-restore-all").addEventListener("click", () => {
+    if (st.removed.length === 0) return;
+    if (!confirm("Restore all removed cards to the deck?")) return;
+    restoreIds(st.removed.slice());
   });
   $("btn-reset-names").addEventListener("click", () => DEFAULT_PLAYERS.forEach((n, i) => (form.elements["p" + i].value = n)));
   form.addEventListener("submit", (e) => {
@@ -325,7 +466,7 @@
     clean();
     document.getElementById("wordmark").textContent = "VOS TABLE TALK";
     if (st.hintDone) el.hint.classList.add("gone");
-    if (st.pos < 0) drawNew();
+    if (st.pos < 0 && activeAll().length > 0) drawNew();
     save();
     render();
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});

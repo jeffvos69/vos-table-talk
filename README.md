@@ -11,9 +11,10 @@ Live: https://vos-table-talk.netlify.app — open it in Safari, tap Share, then 
 - **Category** button (top right): All, Favorites, Who's Most Likely, Funny, Memories, What If, Food & Travel, Pop Culture, Heartfelt.
 - **Favorite** star saves a card; pick Favorites in the category sheet to play only those.
 - **Who answers:** each card is for one person only (shown as "Jamie, you're up"). Players come up in shuffled rounds, so everyone gets the same number of turns and nobody goes twice in a row. **Pass, new card** keeps that player's turn and draws a different question; the passed question goes back into the unused deck so it can come up later for someone else, and the counter goes back down by one.
-- **Players** button (top left): rename the four players, or hide the "who answers" line. Stored on the phone in `localStorage`.
+- **Remove card** (trash, at the bottom of the card): after a confirm, that question is taken out of the deck on this phone. The same player gets a new card, and the counter total drops (e.g. `1 / 249`). Removals are stored as a list of question ids in `localStorage`, so they survive refresh and future redeploys (as long as those ids stay the same).
+- **Players** button (top left): rename the four players, or hide the "who answers" line. **Removed cards** in that same panel lists every hidden question so you can restore one or restore all. Stored on the phone in `localStorage`.
 
-Progress, favorites, and player names live in `localStorage` (key `vos-table-talk.v1`). Safari and the Home Screen app keep separate copies.
+Progress, favorites, player names, and removed-card ids live in `localStorage` (key `vos-table-talk.v1`). Safari and the Home Screen app keep separate copies.
 
 ## Add or edit questions
 
@@ -23,12 +24,12 @@ All questions are in `public/questions.json`:
 { "id": 251, "category": "Funny", "text": "What's the most ridiculous thing we've ever argued about?" }
 ```
 
-- `id`: a unique number. Never reuse an old id (favorites and progress point at ids). Use the next unused number for new cards.
+- `id`: a stable unique number (currently 1–250). Never reuse an old id — favorites, progress, and removed cards all point at ids, so a reused id would resurrect the wrong question. Use the next unused number for new cards. These ids were in the file from the start; do not renumber them.
 - `category`: any text. Existing ones are `Who's Most Likely`, `Funny`, `Memories`, `What If`, `Food & Travel`, `Pop Culture`, `Heartfelt`. A new category name shows up in the filter automatically.
 - `text`: the question. Plain straight quotes are fine; the app turns them into curly ones. Keep it under about 130 characters so it stays big on the card.
-- The counter and "250" total update on their own. Removing a question is safe; its saved progress is ignored.
+- The counter and total update on their own from this file, minus any cards the family has removed on the phone. Deleting a question from the JSON is also safe; saved progress and removals for that id are ignored.
 
-After editing, bump `CACHE` in `public/sw.js` (e.g. `vos-table-talk-v3`) so phones pick up the new list, then redeploy.
+After editing, bump `CACHE` in `public/sw.js` (e.g. `vos-table-talk-v4`) so phones pick up the new list, then redeploy.
 
 ## Redeploy
 
