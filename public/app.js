@@ -1,31 +1,48 @@
 (() => {
   "use strict";
   const KEY = "vos-table-talk.v1";
-  const DEFAULT_PLAYERS = ["Morgan", "Tyler", "Jamie", "Jeff"];
+  const SPLASH_MS = 1700;
+  const MIN_PLAYERS = 2;
+  const MAX_PLAYERS = 10;
   const $ = (id) => document.getElementById(id);
   const el = {
     card: $("card"), wrap: $("card-wrap"), q: $("question"), cat: $("card-cat"), player: $("player-text"),
     counter: $("counter"), back: $("btn-back"), star: $("btn-star"), hint: $("hint"), app: $("app"),
-    toast: $("toast"), backdrop: $("backdrop"), chips: $("chips"),
+    toast: $("toast"), backdrop: $("backdrop"), chips: $("chips"), splash: $("splash"), setup: $("setup"),
   };
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let questions = [];
   let byId = new Map();
   let st = {
-    seen: [], history: [], pos: -1, filter: "all", players: DEFAULT_PLAYERS.slice(),
-    bag: [], last: -1, favs: [], removed: [], showPlayer: true, hintDone: false,
+    seen: [], history: [], pos: -1, filter: "all", players: [],
+    bag: [], last: -1, favs: [], removed: [], showPlayer: true,
+    hintDone: false, setupDone: false, anonymous: false,
   };
   let busy = false;
+  let setupN = 4;
+  let bootReady = false;
+  let splashSkipped = false;
+  const splashStarted = Date.now();
 
   // ---------- storage ----------
   function load() {
-    try {
-      const s = JSON.parse(localStorage.getItem(KEY) || "null");
-      if (s && typeof s === "object") st = { ...st, ...s };
-    } catch (e) { /* ignore */ }
-    if (!Array.isArray(st.players) || st.players.length !== 4) st.players = DEFAULT_PLAYERS.slice();
-    st.players = st.players.map((n, i) => (String(n || "").trim() || DEFAULT_PLAYERS[i]).slice(0, 16));
+    let raw = null;
+    try { raw = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { /* ignore */ }
+    if (!raw || typeof raw !== "object") return;
+    st = { ...st, ...raw };
+    if (Array.isArray(st.players)) {
+      st.players = st.players.map((n) => String(n || "").trim().slice(0, 20)).filter(Boolean).slice(0, MAX_PLAYERS);
+    } else {
+      st.players = [];
+    }
+    // Existing installs (including Jeff's family phones with Morgan, Tyler, Jamie, Jeff)
+    // already have a saved player list — keep it and skip setup.
+    if (!st.setupDone && st.players.length >= MIN_PLAYERS) {
+      st.setupDone = true;
+      if (typeof st.anonymous !== "boolean") st.anonymous = false;
+    }
+    if (st.setupDone && !st.anonymous && st.players.length < MIN_PLAYERS) st.setupDone = false;
   }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* storage full or blocked */ }
@@ -36,10 +53,15 @@
     const alive = (id) => byId.has(id) && !st.removed.includes(id);
     st.seen = [...new Set(st.seen.filter(alive))];
     st.favs = [...new Set(st.favs.filter(alive))];
-    st.history = st.history.filter((h) => alive(h.id) && h.player >= 0 && h.player < 4);
+    const n = st.players.length;
+    st.history = st.history.filter((h) => {
+      if (!alive(h.id)) return false;
+      if (st.anonymous) return true;
+      return h.player >= 0 && h.player < n;
+    });
     if (st.pos >= st.history.length) st.pos = st.history.length - 1;
     if (st.history.length === 0) st.pos = -1;
-    st.bag = (st.bag || []).filter((p, i, a) => p >= 0 && p < 4 && a.indexOf(p) === i);
+    st.bag = (st.bag || []).filter((p, i, a) => p >= 0 && p < n && a.indexOf(p) === i);
     if (st.filter !== "all" && st.filter !== "favs" && !activeAll().some((q) => q.category === st.filter)) st.filter = "all";
   }
 
@@ -52,6 +74,11 @@
   }
   function pretty(t) {
     return t.replace(/"([^"]*)"/g, "\u201C$1\u201D").replace(/'/g, "\u2019");
+  }
+  function listNames(names) {
+    if (names.length <= 1) return names[0] || "";
+    if (names.length === 2) return names[0] + " and " + names[1];
+    return names.slice(0, -1).join(", ") + ", and " + names[names.length - 1];
   }
   function activeAll() {
     return questions.filter((q) => !st.removed.includes(q.id));
@@ -69,14 +96,18 @@
     toast.t = setTimeout(() => el.toast.classList.remove("show"), 2200);
   }
 
-  // ---------- fair player rotation ----------
-  // Shuffled rounds of all four players. Nobody repeats until everyone has gone,
+  // ---------- fair player rotation (N players) ----------
+  // Shuffled rounds of everyone. Nobody repeats until all have gone,
   // and the first player of a new round is never the last player of the old one.
   function takePlayer() {
+    if (st.anonymous) return -1;
+    const n = st.players.length;
+    if (n < 1) return -1;
+    st.bag = (st.bag || []).filter((p) => p >= 0 && p < n);
     if (st.bag.length === 0) {
-      st.bag = shuffle([0, 1, 2, 3]);
-      if (st.bag[0] === st.last) {
-        const j = 1 + rand(3);
+      st.bag = shuffle([...Array(n).keys()]);
+      if (n > 1 && st.bag[0] === st.last) {
+        const j = 1 + rand(n - 1);
         [st.bag[0], st.bag[j]] = [st.bag[j], st.bag[0]];
       }
     }
@@ -84,14 +115,13 @@
     st.last = p;
     return p;
   }
-  // Pass: same player keeps the turn, but the current question goes back into
-  // the unused deck and a new unused question is drawn for them.
+  // Pass: same player keeps the turn (or no named player), but the current
+  // question goes back into the unused deck and a new unused question is drawn.
   function passForSamePlayer() {
     const entry = st.history[st.pos];
     if (!entry) return false;
     const p = pool();
     const curId = entry.id;
-    // Return this card to the unused deck so someone else can draw it later.
     st.seen = st.seen.filter((id) => id !== curId);
     let unseen = p.filter((q) => !st.seen.includes(q.id) && q.id !== curId);
     let wrapped = false;
@@ -104,7 +134,6 @@
     }
     const q = unseen[rand(unseen.length)];
     st.seen.push(q.id);
-    // Keep the same player; replace this history entry so Back still works.
     entry.id = q.id;
     if (wrapped) toast("That was every card. Deck reshuffled!");
     return true;
@@ -120,19 +149,14 @@
     if (!st.removed.includes(curId)) st.removed.push(curId);
     st.seen = st.seen.filter((id) => id !== curId);
     st.favs = st.favs.filter((id) => id !== curId);
-    // Drop this question from history (including earlier copies) and keep the slot.
     const kept = [];
     let newPos = 0;
     for (let i = 0; i < st.history.length; i++) {
-      if (st.history[i].id === curId) {
-        if (i < st.pos) { /* skipped a prior copy */ }
-        continue;
-      }
+      if (st.history[i].id === curId) continue;
       if (i === st.pos) continue;
       kept.push(st.history[i]);
       if (i < st.pos) newPos = kept.length;
     }
-    // If the current filter is now empty, fall back to the full deck.
     if (pool().length === 0 && st.filter !== "all" && activeAll().length > 0) {
       st.filter = "all";
     }
@@ -155,7 +179,7 @@
     kept.splice(newPos, 0, { id: q.id, player });
     st.history = kept;
     st.pos = newPos;
-    st.last = player;
+    if (!st.anonymous) st.last = player;
     if (wrapped) toast("That was every card. Deck reshuffled!");
     return true;
   }
@@ -187,11 +211,15 @@
     const h = st.history[st.pos];
     const q = h && !st.removed.includes(h.id) && byId.get(h.id);
     el.card.classList.toggle("empty", !q);
+    el.app.classList.toggle("no-player", st.anonymous);
+    el.hint.textContent = st.anonymous ? "Answered? Tap for the next card" : "Answered? Tap for the next player";
     if (!q) {
       el.q.className = "question";
-      el.q.textContent = activeAll().length === 0
-        ? "No cards left in the deck. Restore some from Settings."
-        : "No cards in this category. Pick another, or restore cards from Settings.";
+      el.q.textContent = !st.setupDone
+        ? ""
+        : activeAll().length === 0
+          ? "No cards left in the deck. Restore some from Settings."
+          : "No cards in this category. Pick another, or restore cards from Settings.";
       el.cat.textContent = "";
       el.player.textContent = "";
       el.star.classList.remove("on");
@@ -204,8 +232,11 @@
     el.q.textContent = text;
     el.q.className = "question" + (text.length > 125 ? " xlong" : text.length > 88 ? " long" : "");
     el.cat.textContent = q.category;
-    el.player.textContent = st.players[h.player] + ", you\u2019re up";
-    el.app.classList.toggle("no-player", !st.showPlayer);
+    if (!st.anonymous && st.players[h.player]) {
+      el.player.textContent = st.players[h.player] + ", you\u2019re up";
+    } else {
+      el.player.textContent = "";
+    }
     const fav = st.favs.includes(q.id);
     el.star.classList.toggle("on", fav);
     el.star.setAttribute("aria-pressed", String(fav));
@@ -230,7 +261,6 @@
   function clearAnim() { el.card.getAnimations().forEach((a) => a.cancel()); el.card.style.transform = ""; el.card.style.transition = ""; }
 
   async function go(kind, dir, mutate) {
-    // kind: "flip" (tap) or "slide" (swipe); dir: -1 left (next) / +1 right (back)
     if (busy) return;
     busy = true;
     try {
@@ -269,10 +299,14 @@
   }
   function back(kind = "flip") { if (st.pos > 0) go(kind, 1, backMutate); }
 
+  function overlayOpen() {
+    return (el.splash && !el.splash.hidden) || (el.setup && !el.setup.hidden) || !!document.querySelector(".sheet:not([hidden])");
+  }
+
   // ---------- gestures ----------
   let drag = null;
   el.wrap.addEventListener("pointerdown", (e) => {
-    if (busy || e.target.closest("button")) return;
+    if (busy || overlayOpen() || e.target.closest("button")) return;
     drag = { x: e.clientX, y: e.clientY, dx: 0, moved: false, id: e.pointerId };
   });
   el.wrap.addEventListener("pointermove", (e) => {
@@ -305,7 +339,7 @@
   el.wrap.addEventListener("pointerup", (e) => endDrag(e, false));
   el.wrap.addEventListener("pointercancel", (e) => endDrag(e, true));
   document.addEventListener("keydown", (e) => {
-    if (document.querySelector(".sheet:not([hidden])")) return;
+    if (overlayOpen()) return;
     if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); next("slide"); }
     else if (e.key === "ArrowLeft") back("slide");
   });
@@ -385,10 +419,15 @@
     go("flip", -1, () => { const ok = drawNew(); if (!ok) st.filter = prev; save(); return ok; });
   }
 
-  const form = $("players-form");
   $("btn-settings").addEventListener("click", () => {
-    st.players.forEach((n, i) => (form.elements["p" + i].value = n));
-    form.elements.showPlayer.checked = st.showPlayer;
+    const note = $("settings-players");
+    if (st.anonymous) {
+      note.textContent = "Playing without names. Pass and Next just draw a new card.";
+    } else if (st.players.length) {
+      note.textContent = "Now playing: " + listNames(st.players) + ". Each card is for one person. Pass keeps their turn.";
+    } else {
+      note.textContent = "Set up who is playing.";
+    }
     renderRemoved();
     openSheet($("sheet-settings"));
   });
@@ -399,7 +438,7 @@
     const foot = $("sheet-foot");
     list.innerHTML = "";
     const ids = st.removed.filter((id) => byId.has(id));
-    if (foot) foot.textContent = "Vos Table Talk \u00b7 " + activeAll().length + " questions \u00b7 works offline";
+    if (foot) foot.textContent = "Table Talk \u00b7 " + activeAll().length + " questions \u00b7 works offline";
     allBtn.hidden = ids.length === 0;
     if (ids.length === 0) {
       note.textContent = "No removed cards. Use Remove card on a question to take it out of the deck on this phone.";
@@ -431,7 +470,7 @@
     save();
     renderRemoved();
     const empty = !st.history[st.pos] || st.removed.includes(st.history[st.pos].id) || !byId.has(st.history[st.pos].id);
-    if (empty && activeAll().length > 0) {
+    if (empty && activeAll().length > 0 && st.setupDone) {
       drawNew();
       save();
     }
@@ -443,13 +482,116 @@
     if (!confirm("Restore all removed cards to the deck?")) return;
     restoreIds(st.removed.slice());
   });
-  $("btn-reset-names").addEventListener("click", () => DEFAULT_PLAYERS.forEach((n, i) => (form.elements["p" + i].value = n)));
-  form.addEventListener("submit", (e) => {
-    e.preventDefault();
-    st.players = st.players.map((old, i) => form.elements["p" + i].value.trim().slice(0, 16) || DEFAULT_PLAYERS[i]);
-    st.showPlayer = form.elements.showPlayer.checked;
-    save(); render(); closeSheets(); toast("Players saved");
+  $("btn-change-players").addEventListener("click", () => {
+    closeSheets();
+    openSetup({ allowCancel: true });
   });
+
+  // ---------- setup ----------
+  function renderSetupFields(prefill) {
+    const box = $("setup-names");
+    const prev = [...box.querySelectorAll("input")].map((i) => i.value);
+    box.innerHTML = "";
+    for (let i = 0; i < setupN; i++) {
+      const label = document.createElement("label");
+      label.append("Player " + (i + 1));
+      const input = document.createElement("input");
+      input.type = "text";
+      input.name = "name" + i;
+      input.maxLength = 20;
+      input.autocomplete = "off";
+      input.enterKeyHint = i === setupN - 1 ? "done" : "next";
+      const fromPrefill = prefill && prefill[i];
+      input.value = fromPrefill != null ? fromPrefill : (prev[i] || "");
+      input.addEventListener("input", () => {
+        input.classList.remove("invalid");
+        $("setup-error").hidden = true;
+      });
+      label.append(input);
+      box.append(label);
+    }
+  }
+  function updateStepper() {
+    $("setup-count").textContent = String(setupN);
+    $("setup-minus").disabled = setupN <= MIN_PLAYERS;
+    $("setup-plus").disabled = setupN >= MAX_PLAYERS;
+  }
+  function openSetup({ allowCancel }) {
+    const have = !st.anonymous && st.players.length >= MIN_PLAYERS ? st.players : [];
+    setupN = have.length || 4;
+    updateStepper();
+    renderSetupFields(have);
+    $("setup-error").hidden = true;
+    $("setup-cancel").hidden = !allowCancel;
+    el.setup.hidden = false;
+  }
+  function hideSetup() { el.setup.hidden = true; }
+  function applyPlayers(names, anonymous) {
+    st.anonymous = !!anonymous;
+    st.setupDone = true;
+    if (!anonymous) st.players = names;
+    st.bag = [];
+    st.last = -1;
+    st.history = [];
+    st.pos = -1;
+    if (activeAll().length > 0) drawNew();
+    save();
+    hideSetup();
+    render();
+  }
+  $("setup-minus").addEventListener("click", () => {
+    if (setupN <= MIN_PLAYERS) return;
+    setupN -= 1;
+    updateStepper();
+    renderSetupFields();
+  });
+  $("setup-plus").addEventListener("click", () => {
+    if (setupN >= MAX_PLAYERS) return;
+    setupN += 1;
+    updateStepper();
+    renderSetupFields();
+  });
+  $("setup-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const inputs = [...$("setup-names").querySelectorAll("input")];
+    const names = [];
+    let firstEmpty = null;
+    for (const input of inputs) {
+      const v = input.value.trim();
+      if (!v) {
+        input.classList.add("invalid");
+        if (!firstEmpty) firstEmpty = input;
+      } else {
+        input.classList.remove("invalid");
+        names.push(v.slice(0, 20));
+      }
+    }
+    if (firstEmpty) {
+      $("setup-error").hidden = false;
+      firstEmpty.focus();
+      return;
+    }
+    applyPlayers(names, false);
+  });
+  $("setup-anon").addEventListener("click", () => applyPlayers(st.players, true));
+  $("setup-cancel").addEventListener("click", hideSetup);
+
+  // ---------- splash ----------
+  function dismissSplash() {
+    const splash = el.splash;
+    if (!splash || splash.hidden) return;
+    if (reduceMotion) { splash.hidden = true; return; }
+    splash.classList.add("fade");
+    const done = () => { splash.hidden = true; };
+    splash.addEventListener("transitionend", done, { once: true });
+    setTimeout(done, 600);
+  }
+  function tryDismissSplash() {
+    if (!bootReady) return;
+    if (splashSkipped || Date.now() - splashStarted >= SPLASH_MS) dismissSplash();
+  }
+  el.splash.addEventListener("click", () => { splashSkipped = true; tryDismissSplash(); });
+  setTimeout(tryDismissSplash, SPLASH_MS);
 
   // ---------- boot ----------
   async function boot() {
@@ -460,16 +602,24 @@
       questions = data.questions;
     } catch (e) {
       el.q.textContent = "Couldn\u2019t load the questions. Open the app once with a connection and it will work offline.";
+      bootReady = true;
+      tryDismissSplash();
       return;
     }
     byId = new Map(questions.map((q) => [q.id, q]));
     clean();
-    document.getElementById("wordmark").textContent = "VOS TABLE TALK";
+    document.getElementById("wordmark").textContent = "TABLE TALK";
     if (st.hintDone) el.hint.classList.add("gone");
-    if (st.pos < 0 && activeAll().length > 0) drawNew();
+    if (!st.setupDone) {
+      openSetup({ allowCancel: false });
+    } else if (st.pos < 0 && activeAll().length > 0) {
+      drawNew();
+    }
     save();
-    render();
+    if (st.setupDone) render();
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+    bootReady = true;
+    tryDismissSplash();
   }
   boot();
 })();

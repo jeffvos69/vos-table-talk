@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Vos Table Talk</title>
-<meta name="description" content="A family conversation card game. 250 questions, one card at a time." />
-<meta name="theme-color" content="#5E1A2B" />
+<title>Table Talk</title>
+<meta name="description" content="A family conversation card game, 250 questions. Add to your home screen and play." />
+<meta name="theme-color" content="#380D18" />
 <meta name="color-scheme" content="dark" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -14,12 +14,61 @@
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+<link rel="apple-touch-startup-image" href="/splash/1320x2868.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+<link rel="apple-touch-startup-image" href="/splash/1206x2622.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+<link rel="apple-touch-startup-image" href="/splash/1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+<link rel="apple-touch-startup-image" href="/splash/1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+<link rel="apple-touch-startup-image" href="/splash/1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+<link rel="apple-touch-startup-image" href="/splash/1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+<link rel="apple-touch-startup-image" href="/splash/1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+<link rel="apple-touch-startup-image" href="/splash/1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+<link rel="apple-touch-startup-image" href="/splash/828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+<link rel="apple-touch-startup-image" href="/splash/1242x2208.png" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+<link rel="apple-touch-startup-image" href="/splash/750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://vos-table-talk.netlify.app/" />
+<meta property="og:title" content="Table Talk" />
+<meta property="og:description" content="A family conversation card game, 250 questions. Add to your home screen and play." />
+<meta property="og:image" content="https://vos-table-talk.netlify.app/og.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Table Talk, a family conversation card game" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Table Talk" />
+<meta name="twitter:description" content="A family conversation card game, 250 questions. Add to your home screen and play." />
+<meta name="twitter:image" content="https://vos-table-talk.netlify.app/og.png" />
 <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
+<div id="splash" class="splash" role="img" aria-label="Table Talk. Made by Jeff Vos.">
+  <div class="splash-family">FAMILY</div>
+  <h1>Table Talk</h1>
+  <p class="splash-by">Made by Jeff Vos</p>
+</div>
+
+<div id="setup" class="setup" hidden>
+  <div class="setup-card">
+    <div class="card-top">FAMILY</div>
+    <h1>Table Talk</h1>
+    <p class="setup-lead">How many players?</p>
+    <div class="stepper">
+      <button type="button" id="setup-minus" aria-label="Fewer players">−</button>
+      <div class="stepper-value" id="setup-count" aria-live="polite">4</div>
+      <button type="button" id="setup-plus" aria-label="More players">+</button>
+    </div>
+    <form id="setup-form" autocomplete="off">
+      <div id="setup-names" class="setup-names"></div>
+      <p class="setup-error" id="setup-error" hidden>Enter a name for every player.</p>
+      <button type="submit" class="setup-start" id="setup-start">Start</button>
+    </form>
+    <button type="button" class="setup-anon" id="setup-anon">Play without names</button>
+    <button type="button" class="setup-cancel" id="setup-cancel" hidden>Cancel</button>
+  </div>
+</div>
+
 <div id="app">
   <header class="topbar">
-    <button class="icon-btn" id="btn-settings" aria-label="Players and settings">
+    <button class="icon-btn" id="btn-settings" aria-label="Settings">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.4"/><path d="M17 14.2c2.4.2 4 2.2 4 5.3"/></svg>
     </button>
     <div class="counter" id="counter" aria-live="polite">0 / 250</div>
@@ -41,7 +90,7 @@
         </div>
         <div class="q-area"><p class="question" id="question"></p></div>
         <div class="card-cat" id="card-cat"></div>
-        <div class="card-bottom" id="wordmark">VOS TABLE TALK</div>
+        <div class="card-bottom" id="wordmark">TABLE TALK</div>
         <button class="btn-remove" id="btn-remove" aria-label="Remove this card from the deck" title="Remove this card from the deck">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
           <span>Remove card</span>
@@ -76,21 +125,11 @@
   <button class="sheet-close" data-close>Done</button>
 </section>
 
-<section class="sheet" id="sheet-settings" role="dialog" aria-label="Players" hidden>
+<section class="sheet" id="sheet-settings" role="dialog" aria-label="Settings" hidden>
   <div class="sheet-grab"></div>
-  <h2>Players</h2>
-  <p class="sheet-note">Each card is for one of these players. After they answer, the next card goes to the next player. Pass keeps their turn and draws a new question.</p>
-  <form id="players-form" autocomplete="off">
-    <label>Player 1 <input name="p0" maxlength="16" /></label>
-    <label>Player 2 <input name="p1" maxlength="16" /></label>
-    <label>Player 3 <input name="p2" maxlength="16" /></label>
-    <label>Player 4 <input name="p3" maxlength="16" /></label>
-    <label class="toggle"><input type="checkbox" name="showPlayer" /> Show who answers on each card</label>
-    <div class="form-row">
-      <button type="button" class="ghost" id="btn-reset-names">Reset names</button>
-      <button type="submit" class="sheet-close inline">Save</button>
-    </div>
-  </form>
+  <h2>Settings</h2>
+  <p class="sheet-note" id="settings-players">Set up who is playing.</p>
+  <button type="button" class="sheet-close" id="btn-change-players">New game / Change players</button>
   <div class="removed-block">
     <div class="removed-head">
       <h3>Removed cards</h3>
@@ -99,7 +138,7 @@
     <p class="sheet-note" id="removed-note">Cards you remove stay off this phone until you put them back.</p>
     <ul class="removed-list" id="removed-list"></ul>
   </div>
-  <p class="sheet-foot" id="sheet-foot">Vos Table Talk · works offline</p>
+  <p class="sheet-foot" id="sheet-foot">Table Talk · works offline</p>
 </section>
 
 <div class="toast" id="toast" role="status"></div>
