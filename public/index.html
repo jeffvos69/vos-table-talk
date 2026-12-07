@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Vos Table Talk</title>
+<meta name="description" content="A family conversation card game. 250 questions, one card at a time." />
+<meta name="theme-color" content="#5E1A2B" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Table Talk" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <button class="icon-btn" id="btn-settings" aria-label="Players and settings">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.4"/><path d="M17 14.2c2.4.2 4 2.2 4 5.3"/></svg>
+    </button>
+    <div class="counter" id="counter" aria-live="polite">0 / 250</div>
+    <button class="icon-btn" id="btn-filter" aria-label="Choose a category">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+    </button>
+  </header>
+
+  <main class="stage" id="stage">
+    <div class="card-wrap" id="card-wrap">
+      <article class="card" id="card" aria-live="polite">
+        <div class="card-top">FAMILY</div>
+        <div class="player" id="player">
+          <span class="player-text" id="player-text"></span>
+          <button class="repick" id="btn-repick" aria-label="Pick a different player" title="Pick a different player">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4"/></svg>
+            <span>Skip</span>
+          </button>
+        </div>
+        <div class="q-area"><p class="question" id="question"></p></div>
+        <div class="card-cat" id="card-cat"></div>
+        <div class="card-bottom" id="wordmark">VOS TABLE TALK</div>
+      </article>
+    </div>
+    <div class="hint" id="hint">Tap the card or swipe for the next question</div>
+  </main>
+
+  <nav class="controls">
+    <button class="ctl" id="btn-back" aria-label="Previous card">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span>Back</span>
+    </button>
+    <button class="ctl" id="btn-star" aria-label="Favorite this card" aria-pressed="false">
+      <svg id="star-svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.8l6-.8z"/></svg><span>Favorite</span>
+    </button>
+    <button class="ctl" id="btn-shuffle" aria-label="Reshuffle the deck">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg><span>Reshuffle</span>
+    </button>
+    <button class="ctl primary" id="btn-next" aria-label="Next card">
+      <span>Next</span><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+  </nav>
+</div>
+
+<div class="sheet-backdrop" id="backdrop" hidden></div>
+
+<section class="sheet" id="sheet-filter" role="dialog" aria-label="Categories" hidden>
+  <div class="sheet-grab"></div>
+  <h2>Pick a category</h2>
+  <div class="chips" id="chips"></div>
+  <button class="sheet-close" data-close>Done</button>
+</section>
+
+<section class="sheet" id="sheet-settings" role="dialog" aria-label="Players" hidden>
+  <div class="sheet-grab"></div>
+  <h2>Players</h2>
+  <p class="sheet-note">Each card picks one of these players to answer. Everyone gets a turn before anyone repeats.</p>
+  <form id="players-form" autocomplete="off">
+    <label>Player 1 <input name="p0" maxlength="16" /></label>
+    <label>Player 2 <input name="p1" maxlength="16" /></label>
+    <label>Player 3 <input name="p2" maxlength="16" /></label>
+    <label>Player 4 <input name="p3" maxlength="16" /></label>
+    <label class="toggle"><input type="checkbox" name="showPlayer" /> Show who answers on each card</label>
+    <div class="form-row">
+      <button type="button" class="ghost" id="btn-reset-names">Reset names</button>
+      <button type="submit" class="sheet-close inline">Save</button>
+    </div>
+  </form>
+  <p class="sheet-foot">Vos Table Talk · 250 questions · works offline</p>
+</section>
+
+<div class="toast" id="toast" role="status"></div>
+<script src="/app.js"></script>
+</body>
+</html>

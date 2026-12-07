@@ -1,0 +1,51 @@
+# Vos Table Talk
+
+A family conversation card game for the phone. 250 questions, one big cream card at a time, and each card names who answers (Morgan, Tyler, Jamie, or Jeff). Installs to the iPhone Home Screen and works offline. No account, no build step, no backend.
+
+Live: https://vos-table-talk.netlify.app — open it in Safari, tap Share, then **Add to Home Screen**.
+
+## How it plays
+
+- **Tap the card** (or **Next**) for a new random card. **Swipe left** for next, **swipe right** or **Back** for the previous card.
+- No repeats until all 250 are drawn; the counter (e.g. `37 / 250`) shows progress, and it reshuffles itself when the deck runs out. **Reshuffle** restarts the deck by hand.
+- **Category** button (top right): All, Favorites, Who's Most Likely, Funny, Memories, What If, Food & Travel, Pop Culture, Heartfelt.
+- **Favorite** star saves a card; pick Favorites in the category sheet to play only those.
+- **Who answers:** players come up in shuffled rounds, so everyone gets the same number of turns and nobody goes twice in a row. **Skip** swaps in someone else (the skipped player comes back later in the round).
+- **Players** button (top left): rename the four players, or hide the "who answers" line. Stored on the phone in `localStorage`.
+
+Progress, favorites, and player names live in `localStorage` (key `vos-table-talk.v1`). Safari and the Home Screen app keep separate copies.
+
+## Add or edit questions
+
+All questions are in `public/questions.json`:
+
+```json
+{ "id": 251, "category": "Funny", "text": "What's the most ridiculous thing we've ever argued about?" }
+```
+
+- `id`: a unique number. Never reuse an old id (favorites and progress point at ids). Use the next unused number for new cards.
+- `category`: any text. Existing ones are `Who's Most Likely`, `Funny`, `Memories`, `What If`, `Food & Travel`, `Pop Culture`, `Heartfelt`. A new category name shows up in the filter automatically.
+- `text`: the question. Plain straight quotes are fine; the app turns them into curly ones. Keep it under about 130 characters so it stays big on the card.
+- The counter and "250" total update on their own. Removing a question is safe; its saved progress is ignored.
+
+After editing, bump `CACHE` in `public/sw.js` (e.g. `vos-table-talk-v2`) so phones pick up the new list, then redeploy.
+
+## Redeploy
+
+The site is plain static files in `public/`. Netlify project: `vos-table-talk` (team jeff-5abkmvm, account jeff@jeffvos.com), linked in `.netlify/state.json`.
+
+```bash
+cd /workspace/family-cards-app
+netlify deploy --prod --dir public --site 246fd2c6-ff3d-44af-9377-da51c13e155c
+```
+
+Test locally with `cd public && python3 -m http.server 8765`, then open http://localhost:8765.
+
+## Files
+
+- `public/index.html`, `style.css`, `app.js`: the app.
+- `public/questions.json`: the questions.
+- `public/sw.js`: offline cache (network first, cache fallback).
+- `public/manifest.webmanifest`, `public/icons/`: install metadata. Regenerate icons with `python3 scripts/icons.py` (Pillow).
+- `public/fonts/`: Source Serif Pro (question text) and DM Sans (labels), subset and self-hosted so it works offline.
+- `screenshots-preview/`: mobile screenshots.
