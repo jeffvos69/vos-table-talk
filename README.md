@@ -6,11 +6,11 @@ Live: https://vos-table-talk.netlify.app — open it in Safari, tap Share, then 
 
 ## How it plays
 
-- **Tap the card** (or **Next**) for a new random card. **Swipe left** for next, **swipe right** or **Back** for the previous card.
+- **Tap the card** (or **Next**) after answering to move to the next player with a new card. **Swipe left** does the same; **swipe right** or **Back** restores the previous card and its player.
 - No repeats until all 250 are drawn; the counter (e.g. `37 / 250`) shows progress, and it reshuffles itself when the deck runs out. **Reshuffle** restarts the deck by hand.
 - **Category** button (top right): All, Favorites, Who's Most Likely, Funny, Memories, What If, Food & Travel, Pop Culture, Heartfelt.
 - **Favorite** star saves a card; pick Favorites in the category sheet to play only those.
-- **Who answers:** players come up in shuffled rounds, so everyone gets the same number of turns and nobody goes twice in a row. **Skip** swaps in someone else (the skipped player comes back later in the round).
+- **Who answers:** each card is for one person only (shown as "Jamie, you're up"). Players come up in shuffled rounds, so everyone gets the same number of turns and nobody goes twice in a row. **Pass, new card** keeps that player's turn and draws a different question; the passed question goes back into the unused deck so it can come up later for someone else, and the counter goes back down by one.
 - **Players** button (top left): rename the four players, or hide the "who answers" line. Stored on the phone in `localStorage`.
 
 Progress, favorites, and player names live in `localStorage` (key `vos-table-talk.v1`). Safari and the Home Screen app keep separate copies.
@@ -28,7 +28,7 @@ All questions are in `public/questions.json`:
 - `text`: the question. Plain straight quotes are fine; the app turns them into curly ones. Keep it under about 130 characters so it stays big on the card.
 - The counter and "250" total update on their own. Removing a question is safe; its saved progress is ignored.
 
-After editing, bump `CACHE` in `public/sw.js` (e.g. `vos-table-talk-v2`) so phones pick up the new list, then redeploy.
+After editing, bump `CACHE` in `public/sw.js` (e.g. `vos-table-talk-v3`) so phones pick up the new list, then redeploy.
 
 ## Redeploy
 

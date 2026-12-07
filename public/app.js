@@ -77,23 +77,30 @@
     st.last = p;
     return p;
   }
-  // Skip: choose someone else now, and put the skipped player back later in the round.
-  function skipPlayer() {
+  // Pass: same player keeps the turn, but the current question goes back into
+  // the unused deck and a new unused question is drawn for them.
+  function passForSamePlayer() {
     const entry = st.history[st.pos];
-    if (!entry) return;
-    const cur = entry.player;
-    const prev = st.pos > 0 ? st.history[st.pos - 1].player : -1;
-    if (st.bag.filter((p) => p !== cur).length === 0) {
-      st.bag = shuffle([0, 1, 2, 3].filter((p) => p !== cur));
+    if (!entry) return false;
+    const p = pool();
+    const curId = entry.id;
+    // Return this card to the unused deck so someone else can draw it later.
+    st.seen = st.seen.filter((id) => id !== curId);
+    let unseen = p.filter((q) => !st.seen.includes(q.id) && q.id !== curId);
+    let wrapped = false;
+    if (unseen.length === 0) {
+      const ids = new Set(p.map((q) => q.id));
+      st.seen = st.seen.filter((id) => !ids.has(id));
+      unseen = p.filter((q) => q.id !== curId);
+      if (unseen.length === 0) unseen = p;
+      wrapped = true;
     }
-    let idx = st.bag.findIndex((p) => p !== cur && p !== prev);
-    if (idx < 0) idx = st.bag.findIndex((p) => p !== cur);
-    const p = st.bag.splice(idx, 1)[0];
-    st.bag = st.bag.filter((x) => x !== cur);
-    st.bag.splice(1 + rand(st.bag.length), 0, cur);
-    entry.player = p;
-    st.last = p;
-    save();
+    const q = unseen[rand(unseen.length)];
+    st.seen.push(q.id);
+    // Keep the same player; replace this history entry so Back still works.
+    entry.id = q.id;
+    if (wrapped) toast("That was every card. Deck reshuffled!");
+    return true;
   }
 
   // ---------- deck ----------
@@ -243,12 +250,14 @@
     else { st.favs.push(h.id); toast("Saved to favorites"); }
     save(); render();
   });
-  $("btn-repick").addEventListener("click", (e) => {
+  $("btn-pass").addEventListener("click", (e) => {
     e.stopPropagation();
     if (busy) return;
-    skipPlayer();
-    el.player.animate([{ transform: "scale(.85)", opacity: .3 }, { transform: "scale(1)", opacity: 1 }], { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" });
-    render();
+    go("flip", -1, () => {
+      const ok = passForSamePlayer();
+      save();
+      return ok;
+    });
   });
   $("btn-shuffle").addEventListener("click", () => {
     if (!confirm("Reshuffle the deck? Every card goes back in and your count starts over. Favorites are kept.")) return;

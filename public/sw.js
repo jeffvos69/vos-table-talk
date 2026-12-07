@@ -1,4 +1,4 @@
-const CACHE = "vos-table-talk-v1";
+const CACHE = "vos-table-talk-v2";
 const ASSETS = [
   "/", "/index.html", "/style.css", "/app.js", "/questions.json", "/manifest.webmanifest",
   "/fonts/serif-semibold.woff", "/fonts/serif-bold.woff", "/fonts/sans.woff",

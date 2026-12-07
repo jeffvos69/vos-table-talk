@@ -55,7 +55,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 .card-top { color: var(--gold); font-weight: 800; letter-spacing: .32em; font-size: 15px; padding-left: .32em; }
 .player {
-  margin-top: 14px; display: flex; align-items: center; gap: 10px;
+  margin-top: 14px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px;
   max-width: 100%;
 }
 .player-text {
@@ -67,10 +67,11 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 }
 .player-text b { color: #F3C95A; font-weight: 800; }
 .repick {
-  display: inline-flex; align-items: center; gap: 4px;
-  font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
-  color: var(--maroon); padding: 8px 10px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--maroon); padding: 8px 12px; border-radius: 999px;
   border: 1.5px solid rgba(107,29,46,.35);
+  white-space: nowrap;
 }
 .repick:active { background: rgba(107,29,46,.12); }
 .no-player .player { display: none; }

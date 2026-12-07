@@ -33,9 +33,9 @@
         <div class="card-top">FAMILY</div>
         <div class="player" id="player">
           <span class="player-text" id="player-text"></span>
-          <button class="repick" id="btn-repick" aria-label="Pick a different player" title="Pick a different player">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4"/></svg>
-            <span>Skip</span>
+          <button class="repick" id="btn-pass" aria-label="Pass and get a new card" title="Pass and get a new card">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h12"/><path d="M12 6l6 6-6 6"/></svg>
+            <span>Pass, new card</span>
           </button>
         </div>
         <div class="q-area"><p class="question" id="question"></p></div>
@@ -43,7 +43,7 @@
         <div class="card-bottom" id="wordmark">VOS TABLE TALK</div>
       </article>
     </div>
-    <div class="hint" id="hint">Tap the card or swipe for the next question</div>
+    <div class="hint" id="hint">Answered? Tap for the next player</div>
   </main>
 
   <nav class="controls">
@@ -74,7 +74,7 @@
 <section class="sheet" id="sheet-settings" role="dialog" aria-label="Players" hidden>
   <div class="sheet-grab"></div>
   <h2>Players</h2>
-  <p class="sheet-note">Each card picks one of these players to answer. Everyone gets a turn before anyone repeats.</p>
+  <p class="sheet-note">Each card is for one of these players. After they answer, the next card goes to the next player. Pass keeps their turn and draws a new question.</p>
   <form id="players-form" autocomplete="off">
     <label>Player 1 <input name="p0" maxlength="16" /></label>
     <label>Player 2 <input name="p1" maxlength="16" /></label>
